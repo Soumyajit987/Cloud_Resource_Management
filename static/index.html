@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Resource Management System (CRMS)</title>
+  <!-- Bootstrap 5.3.3 & Bootstrap Icons 1.11.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/styles.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Toast Notification Container (replaces browser alert()) -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" style="z-index: 1090;"></div>
+
+  <!-- ===================================================================
+       MODULE 1: AUTHENTICATION VIEW (Login & Registration)
+       =================================================================== -->
+  <div id="authSection" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo"><i class="bi bi-cloud-check"></i></div>
+        <h4 class="mb-1 fw-bold">Cloud Resource Management System</h4>
+        <p class="text-muted small mb-0">Software Engineering Prototype &bull; CRMS v1.0</p>
+      </div>
+      <div class="p-4">
+        <ul class="nav nav-pills nav-fill mb-3" id="authTabs">
+          <li class="nav-item">
+            <button class="nav-link active" id="tabLoginBtn" type="button">Login</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="tabRegisterBtn" type="button">Register</button>
+          </li>
+        </ul>
+
+        <!-- Login Form -->
+        <form id="loginForm" novalidate>
+          <div id="loginError" class="alert alert-danger py-2 small d-none"></div>
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label small fw-semibold">Email Address</label>
+            <input type="email" class="form-control" id="loginEmail" placeholder="name@crms.edu" required />
+          </div>
+          <div class="mb-3">
+            <label for="loginPassword" class="form-label small fw-semibold">Password</label>
+            <input type="password" class="form-control" id="loginPassword" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Login to Dashboard
+          </button>
+
+        </form>
+
+        <!-- Registration Form -->
+        <form id="registerForm" class="d-none" novalidate>
+          <div id="registerError" class="alert alert-danger py-2 small d-none"></div>
+          <div class="mb-3">
+            <label for="regName" class="form-label small fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="regName" placeholder="e.g., Arjun Mehta" required />
+          </div>
+          <div class="mb-3">
+            <label for="regEmail" class="form-label small fw-semibold">Email Address</label>
+            <input type="email" class="form-control" id="regEmail" placeholder="arjun@crms.edu" required />
+          </div>
+          <div class="mb-3">
+            <label for="regPassword" class="form-label small fw-semibold">Password (min 6 characters)</label>
+            <input type="password" class="form-control" id="regPassword" placeholder="Create a strong password" required />
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-semibold">
+            <i class="bi bi-person-plus me-1"></i> Create Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MAIN APPLICATION SHELL (Sidebar + Topbar + Dynamic Views)
+       =================================================================== -->
+  <div id="appSection" class="app-shell d-none">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-clouds-fill text-primary fs-4"></i>
+        <span>CRMS Portal</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Core</div>
+        <a class="sidebar-link active" data-view="dashboard">
+          <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a class="sidebar-link" data-view="resources">
+          <i class="bi bi-hdd-stack"></i><span>Resources</span>
+        </a>
+        <a class="sidebar-link user-only-nav" data-view="create-resource">
+          <i class="bi bi-plus-circle"></i><span>Create Resource</span>
+        </a>
+        <a class="sidebar-link" data-view="storage">
+          <i class="bi bi-database"></i><span>Storage</span>
+        </a>
+        <a class="sidebar-link" data-view="monitoring">
+          <i class="bi bi-activity"></i><span>Monitoring</span>
+        </a>
+
+        <div class="sidebar-section-label admin-only-nav">Administration</div>
+        <a class="sidebar-link admin-only-nav" data-view="quota">
+          <i class="bi bi-sliders"></i><span>Quota Management</span>
+        </a>
+        <a class="sidebar-link admin-only-nav" data-view="reports">
+          <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+        </a>
+        <a class="sidebar-link admin-only-nav" data-view="users">
+          <i class="bi bi-people"></i><span>Users</span>
+        </a>
+
+        <div class="sidebar-section-label">Account</div>
+        <a class="sidebar-link" data-view="settings">
+          <i class="bi bi-gear"></i><span>Settings</span>
+        </a>
+        <a class="sidebar-link text-danger" id="sidebarLogoutBtn">
+          <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-outline-secondary btn-sm d-lg-none" id="mobileMenuBtn" type="button">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h6 class="mb-0 fw-bold" id="pageTitle">Dashboard</h6>
+            <small class="text-muted d-none d-sm-inline" id="pageSubtitle">Cloud Resource Management System</small>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge bg-light text-dark border d-none d-md-inline-flex align-items-center gap-1 py-2 px-2">
+            <i class="bi bi-circle-fill text-success" style="font-size: 0.55rem;"></i>
+            Cluster Online
+          </span>
+          <div class="d-flex align-items-center gap-2">
+            <div class="text-end d-none sm-block d-sm-block">
+              <div class="fw-semibold small" id="topbarUserName">User</div>
+              <span class="badge bg-primary-subtle text-primary" id="topbarUserRole" style="font-size: 0.7rem;">USER</span>
+            </div>
+            <button class="btn btn-outline-danger btn-sm" id="topbarLogoutBtn" title="Logout">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <main class="content-area">
+
+        <!-- ================= VIEW: DASHBOARD ================= -->
+        <section id="view-dashboard" class="app-view">
+          <!-- Main KPI Cards -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">Total Resources</span>
+                  <span class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-server"></i></span>
+                </div>
+                <div class="stat-value" id="dashTotalResources">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">Running</span>
+                  <span class="stat-icon bg-success-subtle text-success"><i class="bi bi-play-circle"></i></span>
+                </div>
+                <div class="stat-value" id="dashRunningResources">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">Total Storage</span>
+                  <span class="stat-icon bg-info-subtle text-info"><i class="bi bi-hdd"></i></span>
+                </div>
+                <div class="stat-value" id="dashTotalStorage">0 GB</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">Storage Used</span>
+                  <span class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-pie-chart"></i></span>
+                </div>
+                <div class="stat-value" id="dashStorageUsed">0 GB</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">CPU Usage</span>
+                  <span class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-cpu"></i></span>
+                </div>
+                <div class="stat-value" id="dashCpuUsage">0%</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="stat-label">RAM Usage</span>
+                  <span class="stat-icon bg-secondary-subtle text-secondary"><i class="bi bi-memory"></i></span>
+                </div>
+                <div class="stat-value" id="dashRamUsage">0%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin-Only Available Cluster Resources Panel -->
+          <div id="adminDashboardBanner" class="panel-card mb-4 d-none">
+            <div class="panel-header">
+              <h6 class="mb-0 fw-bold"><i class="bi bi-hdd-network text-primary me-2"></i>Available Cluster Resources</h6>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" data-nav="quota">Manage Quotas</button>
+                <button class="btn btn-sm btn-primary" data-nav="reports">View Reports</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="row g-3">
+                <div class="col-md-3 col-6">
+                  <div class="text-muted small">Available CPU</div>
+                  <div class="fs-5 fw-bold text-primary" id="adminAvailCpu">0 / 64 Cores</div>
+                  <div class="progress mt-2" style="height: 6px;">
+                    <div id="adminAvailCpuBar" class="progress-bar bg-primary" style="width: 100%;"></div>
+                  </div>
+                </div>
+                <div class="col-md-3 col-6">
+                  <div class="text-muted small">Available RAM</div>
+                  <div class="fs-5 fw-bold text-info" id="adminAvailRam">0 / 128 GB</div>
+                  <div class="progress mt-2" style="height: 6px;">
+                    <div id="adminAvailRamBar" class="progress-bar bg-info" style="width: 100%;"></div>
+                  </div>
+                </div>
+                <div class="col-md-3 col-6">
+                  <div class="text-muted small">Available Storage</div>
+                  <div class="fs-5 fw-bold text-success" id="adminAvailStorage">0 / 2000 GB</div>
+                  <div class="progress mt-2" style="height: 6px;">
+                    <div id="adminAvailStorageBar" class="progress-bar bg-success" style="width: 100%;"></div>
+                  </div>
+                </div>
+                <div class="col-md-3 col-6">
+                  <div class="text-muted small">Managed Users</div>
+                  <div class="fs-5 fw-bold" id="adminAvailUsers">0 Active</div>
+                  <div class="small text-muted mt-1">Admin oversees user actions</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dashboard Chart & Quick Resource List -->
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="panel-card h-100">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold">Cluster Allocation Summary</h6>
+                </div>
+                <div class="panel-body">
+                  <div class="chart-container">
+                    <canvas id="dashboardAllocationChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="panel-card h-100">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold">Recent Cloud Resources</h6>
+                  <button class="btn btn-sm btn-primary user-only-btn" data-nav="create-resource">
+                    <i class="bi bi-plus-lg me-1"></i> Create Resource
+                  </button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th>Resource ID</th>
+                        <th>Name</th>
+                        <th class="admin-only-col d-none">User</th>
+                        <th>Type</th>
+                        <th>Spec</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashRecentTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: RESOURCES LIST (READ, EDIT, DELETE) ================= -->
+        <section id="view-resources" class="app-view d-none">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h6 class="mb-0 fw-bold me-2">Cloud Resources</h6>
+                <input type="text" id="resourceSearchInput" class="form-control form-control-sm" style="width: 210px;" placeholder="Search by ID or name..." />
+                <select id="resourceStatusFilter" class="form-select form-select-sm" style="width: 140px;">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Running">Running</option>
+                  <option value="Stopped">Stopped</option>
+                  <option value="Error">Error</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm user-only-btn" data-nav="create-resource">
+                <i class="bi bi-plus-circle me-1"></i> Create Resource
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Resource ID</th>
+                    <th>Name</th>
+                    <th class="admin-only-col d-none">User</th>
+                    <th>Type</th>
+                    <th>CPU</th>
+                    <th>RAM</th>
+                    <th>Storage</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="resourcesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: CREATE RESOURCE (MODULE 2) ================= -->
+        <section id="view-create-resource" class="app-view d-none">
+          <div class="row g-4">
+            <div class="col-lg-8">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold"><i class="bi bi-plus-square me-2 text-primary"></i>Create Cloud Resource</h6>
+                  <span class="badge bg-light text-secondary border">DFD Process 2.0</span>
+                </div>
+                <div class="panel-body">
+                  <div id="createResourceError" class="alert alert-danger py-2 small d-none"></div>
+                  <form id="createResourceForm" novalidate>
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label for="resName" class="form-label small fw-semibold">Resource Name *</label>
+                        <input type="text" class="form-control" id="resName" placeholder="e.g., Analytics Server" required />
+                      </div>
+                      <div class="col-md-6">
+                        <label for="resType" class="form-label small fw-semibold">Resource Type * (DFD 2.1)</label>
+                        <select class="form-select" id="resType" required>
+                          <option value="VM">Virtual Machine (VM)</option>
+                          <option value="Container">Container Instance</option>
+                          <option value="Database">Managed Database</option>
+                          <option value="Load Balancer">Load Balancer</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label for="resCpu" class="form-label small fw-semibold">CPU (Cores) *</label>
+                        <input type="number" class="form-control" id="resCpu" min="1" max="64" value="2" required />
+                        <div class="form-text">1 – 32 vCPUs</div>
+                      </div>
+                      <div class="col-md-4">
+                        <label for="resRam" class="form-label small fw-semibold">RAM (GB) *</label>
+                        <input type="number" class="form-control" id="resRam" min="1" max="128" value="4" required />
+                        <div class="form-text">1 – 64 GB</div>
+                      </div>
+                      <div class="col-md-4">
+                        <label for="resStorage" class="form-label small fw-semibold">Storage (GB) *</label>
+                        <input type="number" class="form-control" id="resStorage" min="10" max="2000" value="50" required />
+                        <div class="form-text">10 – 1000 GB</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label for="resOs" class="form-label small fw-semibold">Operating System *</label>
+                        <select class="form-select" id="resOs" required>
+                          <option value="Ubuntu 22.04 LTS">Ubuntu 22.04 LTS</option>
+                          <option value="Debian 12">Debian 12</option>
+                          <option value="CentOS Stream 9">CentOS Stream 9</option>
+                          <option value="Windows Server 2022">Windows Server 2022</option>
+                          <option value="Alpine Linux">Alpine Linux</option>
+                        </select>
+                      </div>
+                      <div class="col-md-6">
+                        <label for="resInitialStatus" class="form-label small fw-semibold">Initial State</label>
+                        <select class="form-select" id="resInitialStatus">
+                          <option value="Running" selected>Running</option>
+                          <option value="Stopped">Stopped</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                      <button type="submit" class="btn btn-primary fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Validate &amp; Allocate Resource
+                      </button>
+                      <button type="reset" class="btn btn-outline-secondary">Reset Form</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Quota & Availability Checker Panel -->
+            <div class="col-lg-4">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold">Your Available Quota</h6>
+                </div>
+                <div class="panel-body" id="createQuotaSummary">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: STORAGE MANAGEMENT (MODULE 6) ================= -->
+        <section id="view-storage" class="app-view d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="stat-card">
+                <div class="stat-label">Total Provisioned Storage</div>
+                <div class="stat-value mt-1" id="storageTotalCard">0 GB</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card">
+                <div class="stat-label">Used Storage</div>
+                <div class="stat-value mt-1 text-warning" id="storageUsedCard">0 GB</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card">
+                <div class="stat-label">Available Storage</div>
+                <div class="stat-value mt-1 text-success" id="storageAvailableCard">0 GB</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h6 class="mb-0 fw-bold">Storage Volumes</h6>
+              <button class="btn btn-primary btn-sm user-only-btn" id="openCreateStorageBtn">
+                <i class="bi bi-plus-circle me-1"></i> Create Storage
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Volume ID</th>
+                    <th>Storage Name</th>
+                    <th>Storage Type</th>
+                    <th>Capacity</th>
+                    <th>Used</th>
+                    <th>Attached Resource</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="storageTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: RESOURCE MONITORING (MODULE 3) ================= -->
+        <section id="view-monitoring" class="app-view d-none">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <label for="monitorResourceSelect" class="small fw-semibold text-muted mb-0">Target Resource:</label>
+              <select id="monitorResourceSelect" class="form-select form-select-sm" style="width: 240px;"></select>
+            </div>
+            <button class="btn btn-outline-primary btn-sm" id="refreshMonitoringBtn">
+              <i class="bi bi-arrow-clockwise me-1"></i> Simulate Live Telemetry
+            </button>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="stat-label">CPU Usage</div>
+                <div class="stat-value mt-1" id="monCpuVal">62%</div>
+                <div class="progress mt-2" style="height: 6px;">
+                  <div id="monCpuBar" class="progress-bar bg-primary" style="width: 62%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="stat-label">RAM Usage</div>
+                <div class="stat-value mt-1" id="monRamVal">48%</div>
+                <div class="progress mt-2" style="height: 6px;">
+                  <div id="monRamBar" class="progress-bar bg-info" style="width: 48%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="stat-label">Storage Utilization</div>
+                <div class="stat-value mt-1" id="monStorageVal">71%</div>
+                <div class="progress mt-2" style="height: 6px;">
+                  <div id="monStorageBar" class="progress-bar bg-warning" style="width: 71%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="stat-label">Network &amp; Status</div>
+                <div class="d-flex align-items-center justify-content-between mt-1">
+                  <span class="stat-value" id="monNetVal">35 Mbps</span>
+                  <span id="monStatusBadge"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-7">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold">CPU &amp; RAM Utilization Trend</h6>
+                </div>
+                <div class="panel-body">
+                  <div class="chart-container">
+                    <canvas id="monitoringLineChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h6 class="mb-0 fw-bold">Resource Utilization Breakdown</h6>
+                </div>
+                <div class="panel-body">
+                  <div class="chart-container">
+                    <canvas id="monitoringBarChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: QUOTA MANAGEMENT (MODULE 7 - ADMIN) ================= -->
+        <section id="view-quota" class="app-view d-none">
+          <div class="panel-card mb-4">
+            <div class="panel-header">
+              <div>
+                <h6 class="mb-0 fw-bold">User Quota Allocation</h6>
+                <small class="text-muted" id="quotaSystemRemainingText"></small>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>CPU Quota</th>
+                    <th>RAM Quota</th>
+                    <th>Storage Quota</th>
+                    <th>Used Resources</th>
+                    <th>Remaining Resources</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="quotaTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: REPORTS (MODULE 8 - ADMIN) ================= -->
+        <section id="view-reports" class="app-view d-none">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <label class="small fw-semibold mb-0">Date Range:</label>
+              <input type="date" id="reportStartDate" class="form-control form-control-sm" style="width: 145px;" value="2026-11-24" />
+              <span class="small text-muted">to</span>
+              <input type="date" id="reportEndDate" class="form-control form-control-sm" style="width: 145px;" value="2026-11-30" />
+              <button class="btn btn-sm btn-primary" id="applyReportFilterBtn">Apply Filter</button>
+            </div>
+            <button class="btn btn-sm btn-outline-success" id="exportReportCsvBtn">
+              <i class="bi bi-download me-1"></i> Export CSV Report
+            </button>
+          </div>
+
+          <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+              <div class="panel-card h-100">
+                <div class="panel-header"><h6 class="mb-0 fw-bold">Date-Based Usage Report</h6></div>
+                <div class="panel-body">
+                  <div class="chart-container"><canvas id="reportDateChart"></canvas></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="panel-card h-100">
+                <div class="panel-header"><h6 class="mb-0 fw-bold">Storage Utilization Report</h6></div>
+                <div class="panel-body">
+                  <div class="chart-container"><canvas id="reportStorageChart"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="panel-card">
+                <div class="panel-header"><h6 class="mb-0 fw-bold">Resource Usage Report</h6></div>
+                <div class="table-responsive">
+                  <table class="table table-sm mb-0">
+                    <thead>
+                      <tr><th>Resource</th><th>CPU %</th><th>RAM %</th><th>Storage %</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="reportResourceTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="panel-card">
+                <div class="panel-header"><h6 class="mb-0 fw-bold">User Resource Report</h6></div>
+                <div class="table-responsive">
+                  <table class="table table-sm mb-0">
+                    <thead>
+                      <tr><th>User</th><th>Resources</th><th>CPU Used</th><th>RAM Used</th><th>Storage Used</th></tr>
+                    </thead>
+                    <tbody id="reportUserTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: USERS (ADMIN) ================= -->
+        <section id="view-users" class="app-view d-none">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h6 class="mb-0 fw-bold">Registered Users</h6>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>User ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: SETTINGS ================= -->
+        <section id="view-settings" class="app-view d-none">
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="panel-card">
+                <div class="panel-header"><h6 class="mb-0 fw-bold">Account Profile</h6></div>
+                <div class="panel-body">
+                  <form id="settingsProfileForm" novalidate>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Full Name</label>
+                      <input type="text" class="form-control" id="settingsName" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Email</label>
+                      <input type="email" class="form-control" id="settingsEmail" disabled />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">New Password (leave blank to keep current)</label>
+                      <input type="password" class="form-control" id="settingsNewPassword" placeholder="Min 6 characters" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Settings</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODALS (View Resource, Edit Resource, Delete Confirm, Storage CRUD, Quota Edit)
+       =================================================================== -->
+
+  <!-- View Resource Modal -->
+  <div class="modal fade" id="viewResourceModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">Resource Details</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="viewResourceBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Resource Modal (Module 4) -->
+  <div class="modal fade" id="editResourceModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="editResourceForm" novalidate>
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Edit Resource</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="editResourceError" class="alert alert-danger py-2 small d-none"></div>
+            <input type="hidden" id="editResId" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Resource Name</label>
+              <input type="text" class="form-control form-control-sm" id="editResName" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label class="form-label small fw-semibold">CPU</label>
+                <input type="number" class="form-control form-control-sm" id="editResCpu" min="1" required />
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-semibold">RAM (GB)</label>
+                <input type="number" class="form-control form-control-sm" id="editResRam" min="1" required />
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-semibold">Storage (GB)</label>
+                <input type="number" class="form-control form-control-sm" id="editResStorage" min="10" required />
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Operating System</label>
+                <select class="form-select form-select-sm" id="editResOs">
+                  <option value="Ubuntu 22.04 LTS">Ubuntu 22.04 LTS</option>
+                  <option value="Debian 12">Debian 12</option>
+                  <option value="CentOS Stream 9">CentOS Stream 9</option>
+                  <option value="Windows Server 2022">Windows Server 2022</option>
+                  <option value="Alpine Linux">Alpine Linux</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Status</label>
+                <select class="form-select form-select-sm" id="editResStatus">
+                  <option value="Running">Running</option>
+                  <option value="Stopped">Stopped</option>
+                  <option value="Error">Error</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal (Module 5 & 6) -->
+  <div class="modal fade" id="confirmDeleteModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold text-danger">Confirm Deletion</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body small" id="confirmDeleteMessage">
+          Are you sure you want to delete this item?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Storage Create/Edit Modal (Module 6) -->
+  <div class="modal fade" id="storageModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="storageForm" novalidate>
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold" id="storageModalTitle">Create Storage</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="storageFormError" class="alert alert-danger py-2 small d-none"></div>
+            <input type="hidden" id="storageEditId" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Storage Name</label>
+              <input type="text" class="form-control form-control-sm" id="storageName" placeholder="e.g., App-Data-SSD" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Storage Type</label>
+                <select class="form-select form-select-sm" id="storageType">
+                  <option value="SSD Block">SSD Block</option>
+                  <option value="NVMe High-IOPS">NVMe High-IOPS</option>
+                  <option value="HDD Archive">HDD Archive</option>
+                  <option value="Object Bucket">Object Bucket</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Capacity (GB)</label>
+                <input type="number" class="form-control form-control-sm" id="storageCapacity" min="10" value="100" required />
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Used (GB)</label>
+                <input type="number" class="form-control form-control-sm" id="storageUsed" min="0" value="0" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Attached Resource</label>
+                <select class="form-select form-select-sm" id="storageAttached"></select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Storage</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quota Edit Modal (Module 7) -->
+  <div class="modal fade" id="quotaModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-content">
+        <form id="quotaForm" novalidate>
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Assign User Quota</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="quotaFormError" class="alert alert-danger py-2 small d-none"></div>
+            <input type="hidden" id="quotaUserId" />
+            <div class="small fw-semibold mb-2" id="quotaUserLabel"></div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">CPU Quota (Cores)</label>
+              <input type="number" class="form-control form-control-sm" id="quotaCpuInput" min="1" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">RAM Quota (GB)</label>
+              <input type="number" class="form-control form-control-sm" id="quotaRamInput" min="1" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Storage Quota (GB)</label>
+              <input type="number" class="form-control form-control-sm" id="quotaStorageInput" min="10" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Update Quota</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Storage Files / Photo Upload Modal -->
+  <div class="modal fade" id="storageFilesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold" id="storageFilesTitle">Cloud Storage Files</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="filesStorageId" />
+          <div id="storageFilesError" class="alert alert-danger py-2 small d-none"></div>
+          <div class="d-flex gap-2 align-items-center mb-3 flex-wrap">
+            <input type="file" id="cloudFileInput" class="form-control form-control-sm" style="max-width: 340px;" accept="image/*,.pdf,.txt,.csv,.json,.zip" />
+            <button type="button" class="btn btn-primary btn-sm" id="uploadCloudFileBtn">
+              <i class="bi bi-cloud-upload me-1"></i> Upload to Cloud Storage
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Uploaded</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="storageFilesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VM Workload Jobs Modal -->
+  <div class="modal fade" id="vmJobsModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold" id="vmJobsTitle">Run Workload / Jobs</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="jobsResourceId" />
+          <div id="vmJobsError" class="alert alert-danger py-2 small d-none"></div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select Workload Job</label>
+            <div class="d-flex gap-2">
+              <select class="form-select form-select-sm" id="vmJobPresetSelect">
+                <option value="web">Web App Hosting (+15% CPU, +12% RAM, +18 Mbps)</option>
+                <option value="etl">Data Processing / ETL (+35% CPU, +28% RAM, +10 Mbps)</option>
+                <option value="ml">ML Model Training (+55% CPU, +42% RAM, +25 Mbps)</option>
+                <option value="backup">Database Backup (+20% CPU, +15% RAM, +40 Mbps)</option>
+              </select>
+              <button type="button" class="btn btn-success btn-sm text-nowrap" id="startVmJobBtn">
+                <i class="bi bi-play-fill me-1"></i> Run Job
+              </button>
+            </div>
+          </div>
+          <h6 class="small fw-bold text-muted mb-2">Active Jobs on This Resource</h6>
+          <div id="vmActiveJobsList" class="small"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: Bootstrap Bundle & Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
