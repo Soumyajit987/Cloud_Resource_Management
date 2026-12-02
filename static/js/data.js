@@ -8,9 +8,9 @@
 
 // Total physical / hypervisor cluster capacity available for allocation
 const SYSTEM_CAPACITY = {
-  totalCpu: 64,       // Total vCPU cores in cluster
-  totalRam: 128,      // Total RAM in GB
-  totalStorage: 2000  // Total Storage in GB (2 TB)
+  totalCpu: 512,       // Total vCPU cores in cluster
+  totalRam: 2048,      // Total RAM in GB
+  totalStorage: 960000  // Total Storage in GB (2 TB)
 };
 
 /**

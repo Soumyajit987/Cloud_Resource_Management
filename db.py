@@ -1,9 +1,3 @@
-"""
-Shared PostgreSQL Database Helper for CRMS (used by both FastAPI and Flask).
-Supports Render's DATABASE_URL environment variable as well as local PostgreSQL.
-Seeds initial demo data into PostgreSQL on first run if the table is empty.
-"""
-
 import json
 import os
 import psycopg2
@@ -16,7 +10,7 @@ DEFAULT_INITIAL_STATE = {
     "users": [
         {
             "id": "USR-001",
-            "name": "Dr. Ananya Sharma (Admin)",
+            "name": "Dr. Soumyajit Tripthay (Admin)",
             "email": "admin@crms.edu",
             "password": "Admin@123",
             "role": "admin",
